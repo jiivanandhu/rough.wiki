@@ -1,0 +1,1879 @@
+Welcome to the rough wiki!
+dfd
+
+
+
+$servers = Get-Content C:\temp\servers.txt
+$Result = "C:\temp\2012PatchFailsNote.csv"
+$header = "Server,Needed patch"
+Add-Content -path $result -value $header
+
+Add-Type -assembly System.Windows.Forms
+
+#title for the winform
+$Title = "Patch Fails checking on 2012 servers" # you can do change this upon your scripts
+#winform dimensions
+$height=100
+$width=400
+#winform background color
+$color = "White"
+
+#create the form
+$form1 = New-Object System.Windows.Forms.Form
+$form1.Text = $title
+$form1.Height = $height
+$form1.Width = $width
+$form1.BackColor = $color
+
+$form1.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedSingle 
+ #display center screen
+$form1.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+
+# create label
+$label1 = New-Object system.Windows.Forms.Label
+$label1.Text = "not started"
+$label1.Left=5
+$label1.Top= 10
+$label1.Width= $width - 20
+#adjusted height to accommodate progress bar
+$label1.Height=15
+$label1.Font= "Verdana"
+#optional to show border 
+ #$label1.BorderStyle=1
+
+#add the label to the form
+$form1.controls.add($label1)
+
+
+$progressBar1 = New-Object System.Windows.Forms.ProgressBar
+$progressBar1.Name = 'progressBar1'
+$progressBar1.Value = 0
+$progressBar1.Style="Continuous"
+
+
+$System_Drawing_Size = New-Object System.Drawing.Size
+$System_Drawing_Size.Width = $width - 40
+$System_Drawing_Size.Height = 20
+$progressBar1.Size = $System_Drawing_Size
+
+$progressBar1.Left = 5
+$progressBar1.Top = 40
+#Finally, like the other controls, the progress bar needs to be added to the form.
+$form1.Controls.Add($progressBar1)
+#Now I can show the form and start the main part of my PowerShell script.
+$form1.Show()| out-null
+
+#give the form focus
+$form1.Focus() | out-null
+
+#update the form
+$label1.text="Reporting"
+$form1.Refresh()
+
+start-sleep -Seconds 1
+
+#run code and updates the status form
+
+
+
+#initialize a counter
+$i=0
+
+
+Foreach ($server in $servers)
+{
+ $i++
+ [int]$pct = ($i/$Servers.count)*100
+ #update the progress bar
+ $progressbar1.Value = $pct
+
+$label1.text="Checking for : $Server"
+ $form1.Refresh()
+
+start-sleep -Milliseconds 100
+
+$ping = get-wmiobject -query “SELECT * FROM Win32_PingStatus WHERE Address = '$Server'"
+if ($ping.StatusCode -eq 0)
+{
+
+$log = Select-String -Path "\\$server\C$\Windows\logs\CBS\*.log" -Pattern "Missing" | select Line
+
+
+$line = $log.line
+
+$P = $Line.Split("~").Split("_")
+
+$Results = ($P -match "KB")
+
+if($Results -match "KB")
+{
+$header = $server + "," + $Results
+Add-Content -path $result -value $header
+}
+
+Else
+{
+$header = $server + "," + "Nothing found please use patching tool for install and run script again if it fails"
+Add-Content -path $result -value $header
+}
+}
+else 
+{
+$header = $Server + "," + "Server is unavailable to remote"
+Add-Content -path $result -value $header
+}
+}
+$form1.Close()
+
+[System.Windows.Forms.MessageBox]::Show("Report file :: C:\temp\2012PatchFailsNote.csv")
+
+
+---------------------------
+
+#Script Developed by Jeeva
+$ErrorActionPreference = "SilentlyContinue"
+Add-Type -assembly System.Windows.Forms
+
+#title for the winform
+ $Title = "Servers IP (DHCP/Static) Status Check"
+ #winform dimensions
+ $height=100
+ $width=400
+ #winform background color
+ $color = "White"
+
+#create the form
+ $form1 = New-Object System.Windows.Forms.Form
+ $form1.Text = $title
+ $form1.Height = $height
+ $form1.Width = $width
+ $form1.BackColor = $color
+
+$form1.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedSingle 
+ #display center screen
+ $form1.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+
+# create label
+ $label1 = New-Object system.Windows.Forms.Label
+ $label1.Text = "not started"
+ $label1.Left=5
+ $label1.Top= 10
+ $label1.Width= $width - 20
+ #adjusted height to accommodate progress bar
+ $label1.Height=15
+ $label1.Font= "Verdana"
+ #optional to show border 
+ #$label1.BorderStyle=1
+
+#add the label to the form
+ $form1.controls.add($label1)
+
+
+$progressBar1 = New-Object System.Windows.Forms.ProgressBar
+ $progressBar1.Name = 'progressBar1'
+ $progressBar1.Value = 0
+ $progressBar1.Style="Continuous"
+
+
+$System_Drawing_Size = New-Object System.Drawing.Size
+ $System_Drawing_Size.Width = $width - 40
+ $System_Drawing_Size.Height = 20
+ $progressBar1.Size = $System_Drawing_Size
+
+#$System_drawing_icon = New-Object System.Drawing
+#$progressbar1.icon 
+
+$progressBar1.Left = 5
+ $progressBar1.Top = 40
+ #Finally, like the other controls, the progress bar needs to be added to the form.
+ $form1.Controls.Add($progressBar1)
+ #Now I can show the form and start the main part of my PowerShell script.
+ $form1.Show()| out-null
+
+#give the form focus
+ $form1.Focus() | out-null
+
+#update the form
+ $label1.text="Pulling Data"
+ $form1.Refresh()
+
+#update icon fine
+$form1.Icon = [System.Drawing.Icon]::ExtractAssociatedIcon("C:\Windows\Cursors\Favicon.ico")
+
+start-sleep -Seconds 1
+
+#run code and update the status form
+ 
+
+#initialize a counter
+ $i=0
+
+#Creating a get-filename fucntion for promting runner to choose source file respective to desire needs.
+Function Get-FileName($initialDirectory)
+{
+    [System.Reflection.Assembly]::LoadWithPartialName("System.windows.forms") | Out-Null
+    
+    $OpenFileDialog = New-Object System.Windows.Forms.OpenFileDialog
+    $OpenFileDialog.initialDirectory = $initialDirectory
+    $OpenFileDialog.filter = "TXT (*.txt)| *.txt"
+    $OpenFileDialog.ShowDialog() | Out-Null
+    $OpenFileDialog.filename
+}
+
+$Server = Get-FileName 
+$Servers = Get-Content $Server
+
+[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+#Create an instance of the Excel.Application
+$xl = New-Object -comobject excel.application
+$xl.Visible = $true
+$xl.DisplayAlerts = $False
+$wb = $xl.Workbooks.Add()
+$ws = $wb.Worksheets.Item(1)
+$ws1 = $wb.worksheets | where {$_.name -eq "Sheet1"} #<------- Selects sheet 1
+$ws2 = $wb.worksheets | where {$_.name -eq "Sheet2"} #<------- Selects sheet 2
+
+$ws1.Cells.Item(1,1) = "Server"
+$ws1.Cells.Item(1,2) = "IP Address"
+$ws1.Cells.Item(1,3) = "Running on Dhcp"
+$ws1.Cells.Item(1,4) = "OS"
+
+
+$row = 2
+
+
+foreach($pc in $servers)
+{
+#calculate percentage
+ $i++
+ [int]$pct = ($i/$Servers.count)*100
+ #update the progress bar
+ $progressbar1.Value = $pct
+
+$label1.text="Processing : $PC"
+ $form1.Refresh()
+start-sleep -Milliseconds 100
+
+$ping = get-wmiobject -query “SELECT * FROM Win32_PingStatus WHERE Address = '$pc'"
+if ($ping.StatusCode -eq 0) 
+{
+
+$DHCP = Get-WmiObject -Class Win32_NetworkAdapterConfiguration -Filter IPEnabled=TRUE -ComputerName $PC | Select DHCPEnabled,IPAddress
+$OS = get-WMIObject win32_operatingsystem -computername $PC | Select Caption
+
+$ws1.Cells.Item($row,1) = $PC
+$ws1.Cells.Item($row,2) = $Dhcp.IPAddress
+$ws1.Cells.Item($row,3) = $Dhcp.DhcpEnabled
+$ws1.Cells.Item($row,4) = $OS.Caption
+[void]$ws1.cells.entireColumn.Autofit()
+}
+else 
+{
+$ws1.Cells.Item($row,1) = $PC
+$ws1.Cells.Item($row,2) = "Server is unavailable"
+}
+$row++
+}
+$form1.Close()
+[System.Windows.Forms.MessageBox]::Show("Script ran successfully, Do save excel file if you need!!") 
+
+
+----------
+
+
+<#
+    This script is to rename VMGuests
+
+    Guest name should be mentioned in H:\Decom\DecomServers.txt
+    This has dependency with excel and it wont run without excel
+#>
+$servers = Get-content "H:\Decom\DecomServers.txt"
+$Logs = "H:\Decom\DecomLogs.txt"
+$date = Get-Date
+
+Add-Content -Value $date -Path $Logs
+
+
+[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+#Create an instance of the Excel.Application
+$xl = New-Object -comobject excel.application
+$xl.Visible = $true
+$xl.DisplayAlerts = $False
+$wb = $xl.Workbooks.Add()
+$ws = $wb.Worksheets.Item(1)
+$ws1 = $wb.worksheets | where {$_.name -eq "Sheet1"} #<------- Selects sheet 1
+
+
+$ws1.Cells.Item(1,1) = "Server"
+$ws1.Cells.Item(1,2) = "Rename-Status"
+
+
+$row = 2
+
+Import-Module VMware.VimAutomation.Core
+
+$VIServers = "S1FLOKYDCVMCC04","S1GRAMIHQVMCC04"
+foreach($VIserver in $VIservers)
+{
+try
+{
+Connect-VIServer $VIserver -ErrorAction Stop
+
+}
+Catch
+{
+Add-Content -Value "$VIserver is not a valid VCenter or not connecting or some permission issue" -Path $Logs
+Add-Content -Value $_ -Path $Logs
+}
+}
+
+
+foreach($server in $servers)
+{
+try
+{
+
+$power = Get-VM $server -ErrorAction Stop | select PowerState
+$status = $power.PowerState
+
+If ($status -eq 'PoweredOff')
+{
+Get-VM $server | Set-VM -Name $server"_Decom_shutdown" -Confirm:$false -ErrorAction SilentlyContinue
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Renamed"
+}
+Else
+{
+
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Guest is online"
+}
+
+}
+catch
+{
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Server not found in VM inventory"
+Add-Content -Value $_ -Path $Logs
+}
+$row++
+}
+[System.Windows.Forms.MessageBox]::Show("Script ran successfully, Do save excel file if you need!!") 
+
+
+----------------------
+
+<#
+    This script is to pull the LUN details of VMGuests RDM drives 
+
+    Guest name should be mentioned in H:\Decom\RDMIdentifierServers.txt
+    This has dependency with excel appplication and it wont run without excel
+	
+	Scripy by Jeeva
+#>
+
+$servers = Get-content "H:\Decom\RDMIdentifierServers.txt"
+$Result = "H:\Decom\RDM-Details.csv"
+Clear-Content $Result -ErrorAction SilentlyContinue
+$Header = "Server,Flat/RAWDisk,LunDetails,Capcity(GB)"
+Add-Content -Value $Header -Path $Result
+
+try
+{
+Import-Module VMware.VimAutomation.Core -ErrorAction Stop
+}
+catch
+{
+$Header = "This is an Error message that modules are not importing" + "," + "$_"
+Add-Content -Value $Header -Path $Result
+}
+
+$VIServers = "S1FLOKYDCVMCC04","S1GRAMIHQVMCC04"
+foreach($VIserver in $VIservers)
+{
+try
+{
+Connect-VIServer $VIserver -ErrorAction Stop
+
+}
+Catch
+{
+$header = "$VIserver is not a valid VCenter or not connecting or some permission issue" + "," + "$_"
+Add-Content -Value $Header -Path $Result
+}
+}
+foreach ($server in $servers)
+{
+
+try
+{
+$RDMs = Get-VM $server -ErrorAction Stop | Get-HardDisk | select DiskType,DeviceName,CapacityGB
+ForEach($RDM in $RDMs)
+{
+$Headers = $server + "," + $RDM.DiskType + "," + $RDM.DeviceName + "," + $RDM.CapacityGB
+
+Add-Content -Value $headers -Path $Result
+}
+}
+Catch
+{
+$headers = $server + "," + "Server Doesn't Exist" + ","+ "Or unavailable"
+Add-Content -Value $headers -Path $result
+}
+}
+[System.Windows.Forms.MessageBox]::Show("Lun info updated in H:\Decom\RDM-Details.csv!!") 
+
+------
+
+<#
+    This script is to Remove VMGuests from Vsphere
+
+    Guest name should be mentioned in H:\Decom\DecomServers.txt --> Guest name should have ends with suffix of _Decom_shutdown 
+    This has dependency with excel and it wont run without excel
+#>
+
+$servers = Get-content "H:\Decom\DecomRemovalServers.txt"
+$Logs = "H:\Decom\DecomLogs.txt"
+$date = Get-Date
+
+Add-Content -Value $date -Path $Logs
+
+[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+#Create an instance of the Excel.Application
+$xl = New-Object -comobject excel.application
+$xl.Visible = $true
+$xl.DisplayAlerts = $False
+$wb = $xl.Workbooks.Add()
+$ws = $wb.Worksheets.Item(1)
+$ws1 = $wb.worksheets | where {$_.name -eq "Sheet1"} #<------- Selects sheet 1
+
+
+$ws1.Cells.Item(1,1) = "Guest"
+$ws1.Cells.Item(1,2) = "Removal-Status"
+
+
+$row = 2
+
+Import-Module VMware.VimAutomation.Core
+
+$VIServers = "S1FLOKYDCVMCC04","S1GRAMIHQVMCC04"
+foreach($VIserver in $VIservers)
+{
+try
+{
+Connect-VIServer $VIserver -ErrorAction Stop
+
+}
+Catch
+{
+Add-Content -Value "$VIserver is not a valid VCenter or not connecting or some permission issue" -Path $Logs
+Add-Content -Value $_ -Path $Logs
+}
+}
+
+foreach($server in $servers)
+{
+try
+{
+
+$power = Get-VM $server -ErrorAction Stop | select PowerState
+$status = $power.PowerState
+
+If ($status -eq 'PoweredOff')
+{
+
+Get-VM $server -ErrorAction Stop | Remove-VM -DeletePermanently -Confirm:$false -ErrorAction Stop
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Removed"
+}
+Else
+{
+
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Guest is online"
+}
+
+}
+catch
+{
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Server not found in VM inventory"
+Add-Content -Value $_ -Path $Logs
+}
+$row++
+}
+[System.Windows.Forms.MessageBox]::Show("Guest Removal has been completed, please refer logs for failed to remove servers report!!") 
+
+---------
+
+<#
+    This script is to rename VMGuests
+
+    Guest name should be mentioned in H:\Decom\DecomServers.txt
+    This has dependency with excel and it wont run without excel
+#>
+$servers = Get-content "H:\Decom\DecomServers.txt"
+$Logs = "H:\Decom\DecomLogs.txt"
+$email = "H:\Decom\Email.txt"
+Clear-Content $email -ErrorAction SilentlyContinue
+$date = Get-Date
+$dateY = Get-Date -Format "MMM-dd-yyyy"
+Add-Content -Value "Below the logs for today's ($DateY) decom renaming tasks `n" -Path $email
+
+Add-Content -Value $date -Path $Logs
+
+	$recipients = "ItIntelServersOffshore@53.com"
+	#$ccrecipients = "ItIntelServersOffshore@53.com"
+	$domainname = "dm0001.info53.com"
+	$smtpserver = "S1FLOKYDCE2KX21.dm0001.info53.com"
+	$sender = "Jeevanantham.gopal@53.com"
+    $subject = "Decom Shutdown - Renaming Task $dateY"
+
+
+[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+#Create an instance of the Excel.Application
+$xl = New-Object -comobject excel.application
+$xl.Visible = $true
+$xl.DisplayAlerts = $False
+$wb = $xl.Workbooks.Add()
+$ws = $wb.Worksheets.Item(1)
+$ws1 = $wb.worksheets | where {$_.name -eq "Sheet1"} #<------- Selects sheet 1
+
+
+$ws1.Cells.Item(1,1) = "Server"
+$ws1.Cells.Item(1,2) = "Rename-Status"
+
+
+$row = 2
+
+Import-Module VMware.VimAutomation.Core
+
+$VIServers = "S1FLOKYDCVMCC04","S1GRAMIHQVMCC04"
+foreach($VIserver in $VIservers)
+{
+try
+{
+Connect-VIServer $VIserver -ErrorAction Stop
+
+}
+Catch
+{
+Add-Content -Value "$VIserver is not a valid VCenter or not connecting or some permission issue" -Path $Logs
+Add-Content -Value $_ -Path $Logs
+Add-Content -Value $_ -Path $email
+}
+}
+
+
+foreach($server in $servers)
+{
+try
+{
+
+$power = Get-VM $server -ErrorAction Stop | select PowerState
+$status = $power.PowerState
+
+If ($status -eq 'PoweredOff')
+{
+Get-VM $server | Set-VM -Name $server"_Decom_shutdown" -Confirm:$false -ErrorAction SilentlyContinue
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Renamed"
+Add-Content -Value "$server - Renamed" -Path $email
+}
+Else
+{
+
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Guest is online"
+Add-Content -Value "$server is online already and cannot do rename until its shutdown" -Path $email
+
+}
+
+}
+catch
+{
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Server not found in VM inventory"
+Add-Content -Value $_ -Path $Logs
+Add-Content -Value "$Server is not found in VM inventory" -Path $Email
+
+}
+$row++
+}
+
+#Email Part
+$EmailLog = Get-Content $email -Raw
+send-mailmessage -to $recipients -smtpserver $smtpserver -from $sender -subject $subject -body $EmailLog
+
+
+[System.Windows.Forms.MessageBox]::Show("Guest renaming has been completed!!")
+
+
+-------
+
+
+<#
+    This script is to rename VMGuests
+
+    Guest name should be mentioned in H:\Decom\DecomServers.txt
+    This has dependency with excel and it wont run without excel
+#>
+$servers = Get-content "H:\Decom\DecomServers.txt"
+$Logs = "H:\Decom\DecomLogs.txt"
+$date = Get-Date
+
+Add-Content -Value $date -Path $Logs
+
+
+[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+#Create an instance of the Excel.Application
+$xl = New-Object -comobject excel.application
+$xl.Visible = $true
+$xl.DisplayAlerts = $False
+$wb = $xl.Workbooks.Add()
+$ws = $wb.Worksheets.Item(1)
+$ws1 = $wb.worksheets | where {$_.name -eq "Sheet1"} #<------- Selects sheet 1
+
+
+$ws1.Cells.Item(1,1) = "Server"
+$ws1.Cells.Item(1,2) = "Rename-Status"
+
+
+$row = 2
+
+Import-Module VMware.VimAutomation.Core
+
+
+try
+{
+Connect-VIServer S1GRAMIHQVMCC04 -ErrorAction Stop
+
+}
+Catch
+{
+Add-Content -Value "$VIserver is not a valid VCenter or not connecting or some permission issue" -Path $Logs
+Add-Content -Value $_ -Path $Logs
+}
+
+try
+{
+Connect-VIServer S1FLOKYDCVMCC04 -ErrorAction Stop
+
+}
+Catch
+{
+Add-Content -Value "$VIserver is not a valid VCenter or not connecting or some permission issue" -Path $Logs
+Add-Content -Value $_ -Path $Logs
+
+
+
+foreach($server in $servers)
+{
+try
+{
+
+$power = Get-VM $server -ErrorAction Stop | select PowerState
+$status = $power.PowerState
+
+If ($status -eq 'PoweredOff')
+{
+Get-VM $server | Set-VM -Name $server"_Decom_shutdown" -Confirm:$false -ErrorAction SilentlyContinue
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Renamed"
+}
+Else
+{
+
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Guest is online"
+}
+
+}
+catch
+{
+$ws1.Cells.Item($row,1) = $Server
+$ws1.Cells.Item($row,2) = "Server not found in VM inventory"
+Add-Content -Value $_ -Path $Logs
+}
+$row++
+}
+[System.Windows.Forms.MessageBox]::Show("Guest renaming has been completed!!") 
+
+------
+
+Remove-Item -Path C:\temp\* -Recurse -force -ErrorAction SilentlyContinue
+Get-ChildItem -Path "C:\windows\temp" -Recurse -Force -ErrorAction SilentlyContinue | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+$limit = (Get-Date).AddDays(-15)
+$CCM = "C:\Windows\SysWOW64\CCM\Cache"
+
+# Delete files older than the $limit.
+Get-ChildItem -Path $CCM -Recurse -Force -ErrorAction SilentlyContinue | Where-Object {$_.LastWriteTime -lt $limit } | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+
+
+-----
+
+
+<#
+
+Script to disable AD object of decom servers and move into disable OU
+This will applicable only for DM0001
+
+#>
+
+#Import AD modules to furnish powershell with AD attributes
+Import-Module ActiveDirectory
+
+#Mention servers and description in CSV formatted on the desired location 
+$Servers = Import-Csv "H:\Decom\DisableComputer\ServersToDisableAD.csv" -ErrorAction SilentlyContinue
+
+try
+{
+#Clear the result contents as don't want to append for clumpsy data
+Clear-content -Path "H:\Decom\DisableComputer\ResultOfDisable.csv" -ErrorAction Stop
+
+#Header files on thre results information
+Add-content -Value "Server,Result" -Path "H:\Decom\DisableComputer\ResultOfDisable.csv" -ErrorAction Stop
+
+}
+Catch
+{
+[System.Windows.Forms.MessageBox]::Show("H:\Decom\DisableComputer\ResultOfDisable.csv - File is being used by another process hence script don't run unless it is closed!!") 
+}
+#Actual script starts
+foreach($server in $servers)
+{
+$PC = $Server.ServerName
+$Desc = $Server.Description
+try
+{
+#Change Computer description with Decom add on note
+Get-ADComputer -Identity $PC -ErrorAction Stop | Set-ADComputer -Description $Desc
+
+#Get the status of computer
+$Status = Get-ADComputer -Identity $PC -ErrorAction Stop | Select Enabled,DistinguishedName
+
+$Disabled = $Status.Enabled
+$OU = "$Status.DistinguishedName"
+
+#Disable the account if not done
+if ($Disabled -icontains "TRUE")
+{
+Get-ADComputer -Identity $PC -ErrorAction Stop | Disable-ADAccount
+Get-ADComputer -Identity $PC -ErrorAction Stop | Move-ADObject -TargetPath "OU=Disabled Computer Accounts,OU=Standard Servers,DC=dm0001,DC=info53,DC=com" 
+}
+
+else
+{
+Get-ADComputer -Identity $PC -ErrorAction Stop | Move-ADObject -TargetPath "OU=Disabled Computer Accounts,OU=Standard Servers,DC=dm0001,DC=info53,DC=com" 
+}
+#Move it to Disabled OU if not
+
+#this is to resulting note 
+$Values = $PC + "," + "Disabled and Moved to disable OU"
+Add-content -Value $Values -Path "H:\Decom\DisableComputer\ResultOfDisable.csv"
+
+}
+Catch
+{
+
+#this is to resulting note
+$Values = $PC + "," + "Server is not in DM0001"
+Add-content -Value $Values -Path "H:\Decom\DisableComputer\ResultOfDisable.csv"
+}
+
+}
+
+[System.Windows.Forms.MessageBox]::Show("Computer account disable and move to disable OU has complete refer details in ResultOfDisable.csv!!") 
+
+
+--------
+
+
+$result = "H:\Brian_&_jeeva_script_test\result_servers.csv"
+$failed = "H:\Brian_&_jeeva_script_test\failedserves.csv"
+$servers = Get-Content "H:\Brian_&_jeeva_script_test\servers.txt"
+$header = "SystemName,Drive,Description,Size(1GB),Freespace(1GB)"
+Add-Content -path $result -value $header
+foreach($pc in $servers)
+{
+$ping = get-wmiobject -query “SELECT * FROM Win32_PingStatus WHERE Address = '$pc'"
+if ($ping.StatusCode -eq 0) 
+{
+$ds = Get-WmiObject Win32_LogicalDisk -ComputerName $PC -Filter "DriveType=3" | select SystemName,DeviceID,Description,Size,Freespace
+foreach($disk in $ds)
+{
+$header = $disk.SystemName + "," + $disk.DeviceID + "," + $disk.Description + "," + $disk.Size /1GB + "," + $disk.Freespace /1GB
+Add-Content -Path $result -Value $header
+}
+}
+else 
+{
+Add-Content -Path $failed -Value $pc
+}
+}
+
+
+---------
+
+
+$UserName = $env:Username
+$Date = Get-Date
+$file = "C:\Users\$UserName\Desktop\Last-Time-Patching-Results.csv"
+Clear-Content $file -ErrorAction SilentlyContinue
+Add-Content -Path $file -Value "Report-RanON: $Date"
+$Data = "Server,Last-Time-PatchedOn"
+Add-Content -Path $file -Value $data
+
+#Creating a get-filename fucntion for promting runner to choose source file respective to desire needs.
+Function Get-FileName($initialDirectory)
+{
+    [System.Reflection.Assembly]::LoadWithPartialName("System.windows.forms") | Out-Null
+    
+    $OpenFileDialog = New-Object System.Windows.Forms.OpenFileDialog
+    $OpenFileDialog.initialDirectory = $initialDirectory
+    $OpenFileDialog.filter = "CSV (*.csv)| *.csv |TXT (*.txt)| *.txt"
+    $OpenFileDialog.ShowDialog() | Out-Null
+    $OpenFileDialog.filename
+}
+
+$Servers = Get-FileName 
+$Server = Get-Content $Servers
+
+Foreach($pc in $Server)
+{
+$ping = get-wmiobject -query “SELECT * FROM Win32_PingStatus WHERE Address = '$pc'"
+	if ($ping.StatusCode -eq 0)
+	{
+	$HotFixs = Get-WmiObject -ComputerName $pc Win32_Quickfixengineering | select @{Name="InstalledOn";Expression={$_.InstalledOn -as [datetime]}} | Sort-Object -Property Installedon | select-object -property installedon -last 1
+
+		 
+	$Data = $pc + "," + $HotFixs.InstalledOn
+	Add-Content -Path $file -Value $data
+	
+	}
+	Else
+	{
+	$Data = $pc + "," + "ServerUnavaiable"
+	Add-Content -Path $file -Value $data
+	}
+
+}
+
+
+---------
+
+
+Function Select-FolderDialog
+{
+    param([string]$Description="Select Folder",[string]$RootFolder="Desktop")
+
+ [System.Reflection.Assembly]::LoadWithPartialName("System.windows.forms") | Out-Null     
+
+   $objForm = New-Object System.Windows.Forms.FolderBrowserDialog
+        $objForm.Rootfolder = $RootFolder
+        $objForm.Description = $Description
+        $Show = $objForm.ShowDialog()
+        If ($Show -eq "OK")
+        {
+            Return $objForm.SelectedPath
+        }
+        Else
+        {
+            [System.Windows.Forms.MessageBox]::Show("you've cancelled patch install window")
+            Exit
+        }
+}
+
+
+
+function waitforme(){
+$ProcessList = @(
+       "wusa"
+)
+Do {
+       $ProcessesFound = Get-Process | ? {$ProcessList -contains $_.Name} | Select-Object -ExpandProperty Name
+       If ($ProcessesFound) {
+              $label1.text= "Installing: $file"
+              Start-Sleep -Seconds 2
+       }
+} Until (!$ProcessesFound)
+sleep 5
+}
+
+
+$Folder = Select-FolderDialog
+$Files = Get-ChildItem -Path "$folder\*" -Recurse
+
+
+Add-Type -assembly System.Windows.Forms
+
+#title for the winform
+$Title = "Patch install" # you can do change this upon your scripts
+#winform dimensions
+$height=100
+$width=400
+#winform background color
+$color = "White"
+
+#create the form
+$form1 = New-Object System.Windows.Forms.Form
+$form1.Text = $title
+$form1.Height = $height
+$form1.Width = $width
+$form1.BackColor = $color
+
+$form1.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedSingle 
+ #display center screen
+$form1.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+
+# create label
+$label1 = New-Object system.Windows.Forms.Label
+$label1.Text = "not started"
+$label1.Left=5
+$label1.Top= 10
+$label1.Width= $width - 20
+#adjusted height to accommodate progress bar
+$label1.Height=15
+$label1.Font= "Verdana"
+#optional to show border 
+ #$label1.BorderStyle=1
+
+#add the label to the form
+$form1.controls.add($label1)
+
+
+$progressBar1 = New-Object System.Windows.Forms.ProgressBar
+$progressBar1.Name = 'progressBar1'
+$progressBar1.Value = 0
+$progressBar1.Style="Continuous"
+
+
+$System_Drawing_Size = New-Object System.Drawing.Size
+$System_Drawing_Size.Width = $width - 40
+$System_Drawing_Size.Height = 20
+$progressBar1.Size = $System_Drawing_Size
+
+$progressBar1.Left = 5
+$progressBar1.Top = 40
+#Finally, like the other controls, the progress bar needs to be added to the form.
+$form1.Controls.Add($progressBar1)
+#Now I can show the form and start the main part of my PowerShell script.
+$form1.Show()| out-null
+
+#give the form focus
+$form1.Focus() | out-null
+
+#update the form
+$label1.text="Pulling Data"
+$form1.Refresh()
+
+start-sleep -Seconds 1
+
+#run code and updates the status form
+
+
+
+#initialize a counter
+$i=0
+
+
+
+ foreach($file in $Files)
+{
+
+#calculate percentage
+$i++
+[int]$pct = ($i/$Files.count)*100
+#update the progress bar
+$progressbar1.Value = $pct
+$label1.text="Installing: $file"
+$form1.Refresh() 
+    wusa $file /quiet /norestart /log:"C:\Windows\Temp\PatchInstall.evt"
+    waitforme
+   
+ }
+ $form1.Close()
+start-sleep -Seconds 1
+
+[System.Windows.Forms.MessageBox]::Show("Patch installation has been complete, Please reboot them within window")
+
+
+---------
+
+Function Select-FolderDialog
+{
+    param([string]$Description="Select Folder",[string]$RootFolder="Desktop")
+
+ [System.Reflection.Assembly]::LoadWithPartialName("System.windows.forms") | Out-Null     
+
+   $objForm = New-Object System.Windows.Forms.FolderBrowserDialog
+        $objForm.Rootfolder = $RootFolder
+        $objForm.Description = $Description
+        $Show = $objForm.ShowDialog()
+        If ($Show -eq "OK")
+        {
+            Return $objForm.SelectedPath
+        }
+        Else
+        {
+            [System.Windows.Forms.MessageBox]::Show("you've cancelled patch install window")
+            Exit
+        }
+}
+
+
+
+function waitforme(){
+$ProcessList = @(
+       "wusa"
+)
+Do {
+       $ProcessesFound = Get-Process | ? {$ProcessList -contains $_.Name} | Select-Object -ExpandProperty Name
+       If ($ProcessesFound) {
+              $label1.text= "Installing: $file"
+              Start-Sleep -Seconds 2
+       }
+} Until (!$ProcessesFound)
+sleep 5
+}
+
+
+$Folder = Select-FolderDialog
+$Files = Get-ChildItem -Path "$folder\*" -Recurse
+
+
+Add-Type -assembly System.Windows.Forms
+
+#title for the winform
+$Title = "Patch install" # you can do change this upon your scripts
+#winform dimensions
+$height=100
+$width=400
+#winform background color
+$color = "White"
+
+#create the form
+$form1 = New-Object System.Windows.Forms.Form
+$form1.Text = $title
+$form1.Height = $height
+$form1.Width = $width
+$form1.BackColor = $color
+
+$form1.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedSingle 
+ #display center screen
+$form1.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+
+# create label
+$label1 = New-Object system.Windows.Forms.Label
+$label1.Text = "not started"
+$label1.Left=5
+$label1.Top= 10
+$label1.Width= $width - 20
+#adjusted height to accommodate progress bar
+$label1.Height=15
+$label1.Font= "Verdana"
+#optional to show border 
+ #$label1.BorderStyle=1
+
+#add the label to the form
+$form1.controls.add($label1)
+
+
+$progressBar1 = New-Object System.Windows.Forms.ProgressBar
+$progressBar1.Name = 'progressBar1'
+$progressBar1.Value = 0
+$progressBar1.Style="Continuous"
+
+
+$System_Drawing_Size = New-Object System.Drawing.Size
+$System_Drawing_Size.Width = $width - 40
+$System_Drawing_Size.Height = 20
+$progressBar1.Size = $System_Drawing_Size
+
+$progressBar1.Left = 5
+$progressBar1.Top = 40
+#Finally, like the other controls, the progress bar needs to be added to the form.
+$form1.Controls.Add($progressBar1)
+#Now I can show the form and start the main part of my PowerShell script.
+$form1.Show()| out-null
+
+#give the form focus
+$form1.Focus() | out-null
+
+#update the form
+$label1.text="Pulling Data"
+$form1.Refresh()
+
+start-sleep -Seconds 1
+
+#run code and updates the status form
+
+
+
+#initialize a counter
+$i=0
+
+
+
+ foreach($file in $Files)
+{
+
+#calculate percentage
+$i++
+[int]$pct = ($i/$Files.count)*100
+#update the progress bar
+$progressbar1.Value = $pct
+$label1.text="Installing: $file"
+$form1.Refresh() 
+    wusa "$folder\$file" /quiet /norestart /log:"C:\Windows\Temp\PatchInstall.evt"
+    waitforme
+   
+ }
+ $form1.Close()
+start-sleep -Seconds 1
+
+[System.Windows.Forms.MessageBox]::Show("Patch installation has been complete, Please reboot them within window")
+
+
+
+---------
+
+
+
+
+
+function waitforme(){
+$ProcessList = @(
+       "wusa"
+)
+Do {
+       $ProcessesFound = Get-Process | ? {$ProcessList -contains $_.Name} | Select-Object -ExpandProperty Name
+       If ($ProcessesFound) {
+              $label1.text= "Installing: $file"
+              Start-Sleep -Seconds 2
+       }
+} Until (!$ProcessesFound)
+sleep 5
+}
+
+
+
+$Files = Get-ChildItem -Path "D:\patching\*" -Recurse
+
+
+Add-Type -assembly System.Windows.Forms
+
+#title for the winform
+$Title = "Patch install" # you can do change this upon your scripts
+#winform dimensions
+$height=100
+$width=400
+#winform background color
+$color = "White"
+
+#create the form
+$form1 = New-Object System.Windows.Forms.Form
+$form1.Text = $title
+$form1.Height = $height
+$form1.Width = $width
+$form1.BackColor = $color
+
+$form1.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedSingle 
+ #display center screen
+$form1.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+
+# create label
+$label1 = New-Object system.Windows.Forms.Label
+$label1.Text = "not started"
+$label1.Left=5
+$label1.Top= 10
+$label1.Width= $width - 20
+#adjusted height to accommodate progress bar
+$label1.Height=15
+$label1.Font= "Verdana"
+#optional to show border 
+ #$label1.BorderStyle=1
+
+#add the label to the form
+$form1.controls.add($label1)
+
+
+$progressBar1 = New-Object System.Windows.Forms.ProgressBar
+$progressBar1.Name = 'progressBar1'
+$progressBar1.Value = 0
+$progressBar1.Style="Continuous"
+
+
+$System_Drawing_Size = New-Object System.Drawing.Size
+$System_Drawing_Size.Width = $width - 40
+$System_Drawing_Size.Height = 20
+$progressBar1.Size = $System_Drawing_Size
+
+$progressBar1.Left = 5
+$progressBar1.Top = 40
+#Finally, like the other controls, the progress bar needs to be added to the form.
+$form1.Controls.Add($progressBar1)
+#Now I can show the form and start the main part of my PowerShell script.
+$form1.Show()| out-null
+
+#give the form focus
+$form1.Focus() | out-null
+
+#update the form
+$label1.text="Pulling Data"
+$form1.Refresh()
+
+start-sleep -Seconds 1
+
+#run code and updates the status form
+
+
+
+#initialize a counter
+$i=0
+
+
+
+ foreach($file in $Files)
+{
+
+#calculate percentage
+$i++
+[int]$pct = ($i/$Files.count)*100
+#update the progress bar
+$progressbar1.Value = $pct
+$label1.text="Installing: $file"
+$form1.Refresh() 
+    wusa "D:\patching\$file" /quiet /norestart /log:"C:\Windows\Temp\PatchInstall.evt"
+    waitforme
+   
+ }
+ $form1.Close()
+start-sleep -Seconds 1
+
+[System.Windows.Forms.MessageBox]::Show("Patch installation has been complete, Please reboot them within window")
+
+
+
+------
+
+
+
+
+
+#demo winform status box with a progress bar control
+clear-content "\\sdflokydcutil01\h$\Jeevas_test_scripts\McafeeServiceCheck\MVES_service_results.csv"
+
+$file = "H:\Jeevas_test_scripts\McafeeServiceCheck\MVES_service_results.csv" #Resultant data
+$date = Get-Date
+$data = "PC,Name,Status"
+#path to report on
+$servers = Get-content "H:\Jeevas_test_scripts\McafeeServiceCheck\Servers.txt"
+Add-Content -Path $file -Value $Date
+Add-Content -Path $file -Value $data
+
+#this line may not be necessary
+#[reflection.assembly]::loadwithpartialname("System.Windows.Forms") | Out-Null
+ Add-Type -assembly System.Windows.Forms
+
+#title for the winform
+ $Title = "McafeeService Check"
+ #winform dimensions
+ $height=100
+ $width=400
+ #winform background color
+ $color = "White"
+
+#create the form
+ $form1 = New-Object System.Windows.Forms.Form
+ $form1.Text = $title
+ $form1.Height = $height
+ $form1.Width = $width
+ $form1.BackColor = $color
+
+$form1.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedSingle 
+ #display center screen
+ $form1.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+
+# create label
+ $label1 = New-Object system.Windows.Forms.Label
+ $label1.Text = "not started"
+ $label1.Left=5
+ $label1.Top= 10
+ $label1.Width= $width - 20
+ #adjusted height to accommodate progress bar
+ $label1.Height=15
+ $label1.Font= "Verdana"
+ #optional to show border 
+ #$label1.BorderStyle=1
+
+#add the label to the form
+ $form1.controls.add($label1)
+
+
+$progressBar1 = New-Object System.Windows.Forms.ProgressBar
+ $progressBar1.Name = 'progressBar1'
+ $progressBar1.Value = 0
+ $progressBar1.Style="Continuous"
+
+
+$System_Drawing_Size = New-Object System.Drawing.Size
+ $System_Drawing_Size.Width = $width - 40
+ $System_Drawing_Size.Height = 20
+ $progressBar1.Size = $System_Drawing_Size
+
+$System_drawing_icon = New-Object System.Drawing
+$progressbar1.icon 
+
+$progressBar1.Left = 5
+ $progressBar1.Top = 40
+ #Finally, like the other controls, the progress bar needs to be added to the form.
+ $form1.Controls.Add($progressBar1)
+ #Now I can show the form and start the main part of my PowerShell script.
+ $form1.Show()| out-null
+
+#give the form focus
+ $form1.Focus() | out-null
+
+#update the form
+ $label1.text="Pulling Data"
+ $form1.Refresh()
+
+#update icon fine
+$form1.Icon = [System.Drawing.Icon]::ExtractAssociatedIcon("C:\Windows\Cursors\Favicon.ico")
+
+start-sleep -Seconds 1
+
+#run code and update the status form
+
+ 
+
+#initialize a counter
+ $i=0
+
+foreach ($PC in $Servers) 
+{
+
+#calculate percentage
+ $i++
+ [int]$pct = ($i/$Servers.count)*100
+ #update the progress bar
+ $progressbar1.Value = $pct
+
+$label1.text="Pulling on Server: $PC"
+ $form1.Refresh()
+
+start-sleep -Milliseconds 100
+$ping = get-wmiobject -query “SELECT * FROM Win32_PingStatus WHERE Address = '$pc'"
+if ($ping.StatusCode -eq 0)
+{
+
+$SrvcS = Get-service -ComputerName $PC -name "McAfee VirusScan Enterprise for Storage" | select Name,MachineName,Status
+
+Foreach($Srvc in $SrvcS )
+{  
+$data = $Srvc.MachineName + "," + $Srvc.name + "," + $Srvc.Status
+Add-Content -Path $file -Value $data
+}
+}
+
+else 
+{
+$data = $PC + "," + "Server is unavailable" + "," + "Server is unavailable to remote"
+Add-Content -Path $file -Value $data
+}
+}
+$form1.Close()
+[System.Windows.Forms.MessageBox]::Show("Data has been pulled and updated in MVES_service_results.csv")
+ #foreach
+
+
+
+
+
+----------
+
+
+# This PS script provides Uptime and Pingstatus for list of computers.
+# Script by Jeeva
+
+
+$Friday = Get-Content "H:\Mcafee_Move\MOVE-Friday-Servers.txt" 
+	@( 
+	
+		Write-output "Server `t Uptime-Status"
+	
+           	foreach ($server in $Friday) 
+          	{ 
+            		if ( Test-Connection -ComputerName $server -Count 1 -ErrorAction SilentlyContinue )  
+          		{ 
+            		$wmi = gwmi Win32_OperatingSystem -computer $server
+            		$LBTime = $wmi.ConvertToDateTime($wmi.Lastbootuptime) 
+            		[TimeSpan]$uptime = New-TimeSpan $LBTime $(get-date) 
+            		Write-output "$server `t Uptime is  $($uptime.days) Days $($uptime.hours) Hours $($uptime.minutes) Minutes $($uptime.seconds) Seconds" 
+          		} 
+             		else 
+			{ 
+                	Write-output "$Server 't Fails to ping" 
+                	} 
+               	} 
+         ) | Out-file -FilePath "H:\Mcafee_Move\Fri-Reboot-Results.csv" 
+
+
+
+-------
+
+
+
+#Script Developed by Jeeva
+$servers = Get-content "H:\Prod_ready_check\servers.txt"
+
+[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+#Create an instance of the Excel.Application
+$xl = New-Object -comobject excel.application
+$xl.Visible = $true
+$xl.DisplayAlerts = $False
+$wb = $xl.Workbooks.Add()
+$ws = $wb.Worksheets.Item(1)
+$ws1 = $wb.worksheets | where {$_.name -eq "Sheet1"} #<------- Selects sheet 1
+$ws2 = $wb.worksheets | where {$_.name -eq "Sheet2"} #<------- Selects sheet 2
+
+$ws1.Cells.Item(1,1) = "Server"
+$ws1.Cells.Item(1,2) = "P2vtemp Exist"
+
+#$ws2.Cells.Item(1,1) = "Failed-Server"
+
+
+
+$row = 2
+
+
+foreach($pc in $servers)
+{
+$ping = get-wmiobject -query “SELECT * FROM Win32_PingStatus WHERE Address = '$pc'"
+if ($ping.StatusCode -eq 0) 
+{
+
+$ws1.Cells.Item($row,1) = $PC
+
+function get-localadmin {  
+param ($strcomputer)  
+  
+$admins = Gwmi win32_groupuser –computer $strcomputer   
+$admins = $admins |? {$_.groupcomponent –like '*"Administrators"'}  
+  
+$admins |% {  
+$_.partcomponent –match “.+Domain\=(.+)\,Name\=(.+)$” > $nul  
+<#$matches[1].trim('"') + “\” +#> $matches[2].trim('"')  
+}  
+}
+
+$group = get-localadmin $PC
+
+if($group -eq "P2VTEMP")
+{
+$ws1.Cells.Item($row,2) = "Yes"
+}
+else
+{
+$ws1.Cells.Item($row,2) = "No"
+}
+
+
+[void]$ws1.cells.entireColumn.Autofit()
+}
+else 
+{
+$ws1.Cells.Item($row,1) = $PC
+$ws1.Cells.Item($row,2) = "Server is unavailable"
+}
+$row++
+}
+[System.Windows.Forms.MessageBox]::Show("completed!!") 
+
+
+
+----------
+
+ $servers = Get-content "H:\Prod_ready_check\servers.txt"
+ Add-Type -assembly System.Windows.Forms
+ Add-Type -assembly System.Drawing 
+
+#title for the winform
+ $Title = "P2vtemp Cleanup"
+ #winform dimensions
+ $height=100
+ $width=400
+ #winform background color
+ $color = "White"
+
+#create the form
+ $form1 = New-Object System.Windows.Forms.Form
+ $form1.Text = $title
+ $form1.Height = $height
+ $form1.Width = $width
+ $form1.BackColor = $color
+
+$form1.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedSingle 
+ #display center screen
+ $form1.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+
+# create label
+ $label1 = New-Object system.Windows.Forms.Label
+ $label1.Text = "not started"
+ $label1.Left=5
+ $label1.Top= 10
+ $label1.Width= $width - 20
+ #adjusted height to accommodate progress bar
+ $label1.Height=15
+ $label1.Font= "Verdana"
+ #optional to show border 
+ #$label1.BorderStyle=1
+
+#add the label to the form
+ $form1.controls.add($label1)
+
+
+$progressBar1 = New-Object System.Windows.Forms.ProgressBar
+ $progressBar1.Name = 'progressBar1'
+ $progressBar1.Value = 0
+ $progressBar1.Style="Continuous"
+
+
+$System_Drawing_Size = New-Object System.Drawing.Size
+ $System_Drawing_Size.Width = $width - 40
+ $System_Drawing_Size.Height = 20
+ $progressBar1.Size = $System_Drawing_Size
+
+
+$progressbar1.icon 
+
+$progressBar1.Left = 5
+ $progressBar1.Top = 40
+ #Finally, like the other controls, the progress bar needs to be added to the form.
+ $form1.Controls.Add($progressBar1)
+ #Now I can show the form and start the main part of my PowerShell script.
+ $form1.Show()| out-null
+
+#give the form focus
+ $form1.Focus() | out-null
+
+#update the form
+ $label1.text="Checking"
+ $form1.Refresh()
+
+#update icon fine
+$form1.Icon = [System.Drawing.Icon]::ExtractAssociatedIcon("C:\Windows\Cursors\Favicon.ico")
+
+start-sleep -Seconds 1
+
+#run code and update the status form
+
+ 
+
+#initialize a counter
+ $i=0
+
+foreach ($PC in $Servers) 
+{
+
+#calculate percentage
+ $i++
+ [int]$pct = ($i/$Servers.count)*100
+ #update the progress bar
+ $progressbar1.Value = $pct
+
+$label1.text="Cleaning: $PC"
+ $form1.Refresh()
+
+start-sleep -Milliseconds 100
+$ping = get-wmiobject -query “SELECT * FROM Win32_PingStatus WHERE Address = '$pc'"
+if ($ping.StatusCode -eq 0)
+{
+
+$User = 'p2vtemp'
+$SB = {
+  Remove-LocalUser -InputObject $Using:User
+}
+Invoke-Command -ComputerName $PC -ScriptBlock $SB -ErrorAction SilentlyContinue
+}
+}
+$form1.Close()
+[System.Windows.Forms.MessageBox]::Show("P2vtemp Cleanup has been done")
+ 
+
+-------
+
+
+#Script Developed by Jeeva
+$servers = Get-content "H:\Prod_ready_check\servers.txt"
+
+[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+#Create an instance of the Excel.Application
+$xl = New-Object -comobject excel.application
+$xl.Visible = $true
+$xl.DisplayAlerts = $False
+$wb = $xl.Workbooks.Add()
+$ws = $wb.Worksheets.Item(1)
+$ws1 = $wb.worksheets | where {$_.name -eq "Sheet1"} #<------- Selects sheet 1
+$ws2 = $wb.worksheets | where {$_.name -eq "Sheet2"} #<------- Selects sheet 2
+
+$ws1.Cells.Item(1,1) = "Server"
+$ws1.Cells.Item(1,2) = "IP Address"
+$ws1.Cells.Item(1,3) = "Running on Dhcp"
+$ws1.Cells.Item(1,4) = "EMC Avamar"
+$ws1.Cells.Item(1,5) = "CPU"
+$ws1.Cells.Item(1,6) = "RAM"
+$ws1.Cells.Item(1,7) = "OS"
+$ws1.Cells.Item(1,8) = "SQL admin Enabled"
+$ws1.Cells.Item(1,9) = "IIS admin Enabled"
+$ws1.Cells.Item(1,10) = "Drive"
+$ws1.Cells.Item(1,11) = "Size(GB)"
+#$ws2.Cells.Item(1,1) = "Failed-Server"
+
+
+
+$row = 2
+
+
+foreach($pc in $servers)
+{
+$ping = get-wmiobject -query “SELECT * FROM Win32_PingStatus WHERE Address = '$pc'"
+if ($ping.StatusCode -eq 0) 
+{
+
+$DHCP = Get-WmiObject -Class Win32_NetworkAdapterConfiguration -Filter IPEnabled=TRUE -ComputerName $PC | Select DHCPEnabled,IPAddress
+$Avamar = Get-Service -Name avbackup -ComputerName $PC | select Name
+$CPU = Get-WmiObject -Class Win32_ComputerSystem -ComputerName $PC | Select NumberOfLogicalProcessors
+$RAMS = get-WMIObject win32_operatingsystem -computername $PC | Select TotalVisibleMemorySize,Caption
+$ds = Get-WmiObject Win32_LogicalDisk -ComputerName $PC -Filter "DriveType=3" | select DeviceID,Size
+
+$ws1.Cells.Item($row,1) = $PC
+$ws1.Cells.Item($row,2) = $Dhcp.IPAddress
+$ws1.Cells.Item($row,3) = $Dhcp.DhcpEnabled
+
+$Backup = $avamar.Name
+
+if($Backup -eq "avbackup")
+{
+$ws1.Cells.Item($row,4) = "Installed"
+}
+else
+{
+$ws1.Cells.Item($row,4) = "Not Installed"
+}
+$ws1.Cells.Item($row,5) = $CPU.NumberOfLogicalProcessors
+
+$RM = $RAMS.TotalVisibleMemorySize /1024000
+$RAM = [math]::Round($RM)
+$ws1.Cells.Item($row,6) = $RAM
+$ws1.Cells.Item($row,7) = $RAMs.Caption
+
+function get-localadmin {  
+param ($strcomputer)  
+  
+$admins = Gwmi win32_groupuser –computer $strcomputer   
+$admins = $admins |? {$_.groupcomponent –like '*"Administrators"'}  
+  
+$admins |% {  
+$_.partcomponent –match “.+Domain\=(.+)\,Name\=(.+)$” > $nul  
+<#$matches[1].trim('"') + “\” +#> $matches[2].trim('"')  
+}  
+}
+
+$group = get-localadmin $PC
+
+if($group -eq "g.aSQL_Server_DBAs")
+{
+$ws1.Cells.Item($row,8) = "Yes"
+}
+else
+{
+$ws1.Cells.Item($row,8) = "No"
+}
+if($group -eq "g.IISServerSupport_II0779_Middleware_LocalAdmin")
+{
+$ws1.Cells.Item($row,9) = "Yes"
+}
+else
+{
+$ws1.Cells.Item($row,9) = "No"
+}
+
+$col = 10
+foreach($disk in $ds)
+{
+$ws1.Cells.Item($row,$col) = $Disk.DeviceID
+$Col++
+$drive = $disk.size /1GB
+$dr = [math]::Round($drive)
+$ws1.Cells.Item($row,$col) = $dr
+$col++
+}
+
+[void]$ws1.cells.entireColumn.Autofit()
+}
+else 
+{
+$ws1.Cells.Item($row,1) = $PC
+$ws1.Cells.Item($row,2) = "Server is unavailable"
+}
+$row++
+}
+[System.Windows.Forms.MessageBox]::Show("Script ran successfully, Do save excel file if you need!!") 
+
+------
+
+
+
+Remove-Item -Path C:\windows\temp\profile.reg -ErrorAction SilentlyContinue
+reg export "HKLM\software\microsoft\Windows NT\currentversion\ProfileList" C:\windows\temp\profile.reg
+$logs = "C:\windows\Temp\Profile_Cleanup.txt"
+$date = Get-Date -Format g
+Add-Content -Path $logs -Value $Date
+Add-Content -Path $logs -Value "Below files are not exist and respective regitsry files have been cleaned up"
+$vals = Get-ItemProperty -Path "hklm:software\microsoft\Windows NT\currentversion\ProfileList\*" | Select PSChildName
+$values = $vals.PSChildName
+
+Add-Type -assembly System.Windows.Forms
+
+#title for the winform
+$Title = "Patch install" # you can do change this upon your scripts
+#winform dimensions
+$height=100
+$width=400
+#winform background color
+$color = "White"
+
+#create the form
+$form1 = New-Object System.Windows.Forms.Form
+$form1.Text = $title
+$form1.Height = $height
+$form1.Width = $width
+$form1.BackColor = $color
+
+$form1.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedSingle 
+ #display center screen
+$form1.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+
+# create label
+$label1 = New-Object system.Windows.Forms.Label
+$label1.Text = "not started"
+$label1.Left=5
+$label1.Top= 10
+$label1.Width= $width - 20
+#adjusted height to accommodate progress bar
+$label1.Height=15
+$label1.Font= "Verdana"
+#optional to show border 
+ #$label1.BorderStyle=1
+
+#add the label to the form
+$form1.controls.add($label1)
+
+
+$progressBar1 = New-Object System.Windows.Forms.ProgressBar
+$progressBar1.Name = 'progressBar1'
+$progressBar1.Value = 0
+$progressBar1.Style="Continuous"
+
+
+$System_Drawing_Size = New-Object System.Drawing.Size
+$System_Drawing_Size.Width = $width - 40
+$System_Drawing_Size.Height = 20
+$progressBar1.Size = $System_Drawing_Size
+
+$progressBar1.Left = 5
+$progressBar1.Top = 40
+#Finally, like the other controls, the progress bar needs to be added to the form.
+$form1.Controls.Add($progressBar1)
+#Now I can show the form and start the main part of my PowerShell script.
+$form1.Show()| out-null
+
+#give the form focus
+$form1.Focus() | out-null
+
+#update the form
+$label1.text="Pulling Data"
+$form1.Refresh()
+
+start-sleep -Seconds 1
+
+#run code and updates the status form
+
+
+
+#initialize a counter
+$i=0
+
+
+foreach($val in $values)
+{ 
+#calculate percentage
+$i++
+[int]$pct = ($i/$Values.count)*100
+#update the progress bar
+$progressbar1.Value = $pct
+$label1.text="Cleaning Dirty Profiles"
+$form1.Refresh()
+
+$Profiles = Get-ItemProperty -Path "hklm:software\microsoft\Windows NT\currentversion\ProfileList\$val" | Select ProfileImagePath
+$Prof = $Profiles.ProfileImagePath
+
+If(!(Test-Path $Prof))
+{
+Add-Content -Path $logs -Value "[$date] $Prof"
+Remove-Item -Path "hklm:software\microsoft\Windows NT\currentversion\ProfileList\$val"
+}
+
+}
+
+Foreach ( $profile in Get-ChildItem Registry::'HKLM\Software\Microsoft\Windows NT\CurrentVersion\ProfileList' )
+{ 
+$userid=(get-itemproperty registry::$profile).ProfileImagePath
+if (!(Test-Path -Path $userid)){
+    $userid
+    remove-item registry::$profile
+} 
+
+}
+
+ $form1.Close()
+start-sleep -Seconds 1
+
+[System.Windows.Forms.MessageBox]::Show("Dirty profile clean has been done")
+
+-----
+
+$file = "c:\users\a71902a\desktop\results.csv"
+$data = "Device Name/Ip,Record,DNS_result,Result_Host_AS"
+Add-Content -Path $file -Value $data
+foreach ($PC in get-content "C:\users\a71902a\desktop\Servers.txt")
+{
+
+$SrvcS = Resolve-DnsName $PC | select Type,IPAddress,NameHost
+
+Foreach($Srvc in $SrvcS )
+{  
+$data = $PC + "," + $Srvc.Type + "," + $Srvc.Ipaddress + "," + $Srvc.NameHost
+Add-Content -Path $file -Value $data
+}
+}
+
+-----
+$servers = Get-Content C:\temp\servers.txt
+$Result = "C:\Users\A71902A\Desktop\IPV6.csv"
+$header = "Server,IPV6-Enabled"
+Add-Content -Path $Result -Value $header
+Foreach($server in $Servers)
+{
+
+$IPV6 = Get-NetAdapterBinding -CimSession $server -ComponentID ms_tcpip6 | Select Enabled
+$header = $server + "," + $IPV6.Enabled
+
+Add-Content -Path $Result -Value $header
+
+}
+
+
+----
